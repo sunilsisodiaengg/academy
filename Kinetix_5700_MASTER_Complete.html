@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kinetix 5700 — MASTER Complete Flow</title>
+<style>
+  :root{--teal:#2aa9b8;--teal-dk:#1d7f8c;--navy:#1c3a5e;--navy-lt:#33567f;--green:#1faa4d;--red:#cc3b30;
+    --orange:#e8732a;--blue:#2f7fd6;--purple:#7a3fb5;--magenta:#b1429a;--axisB:#1f9d6b;--amber:#e8a945;--ink:#13202e;--screen:#eef0f0;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Tahoma,sans-serif;background:#23262b;color:#c8ccd0;display:flex;flex-direction:column;align-items:center;padding:14px 8px 50px}
+  .intro{max-width:1120px;text-align:center;margin-bottom:8px}
+  .intro h1{font-size:17px;color:#fff;margin-bottom:4px}.intro p{font-size:12px;color:#9aa3a8;line-height:1.4}
+  .rotate{background:#3a3030;border:1px solid #7a5a3a;border-radius:8px;padding:6px 12px;font-size:11.5px;color:#e8b97a;max-width:1120px;text-align:center;margin-bottom:10px}
+  .flow{display:flex;gap:5px;justify-content:center;margin-bottom:8px;flex-wrap:wrap;font-size:10.5px}
+  .flow span{background:#2d3137;border-radius:20px;padding:4px 11px;color:#9aa3a8}.flow span.on{background:var(--teal);color:#fff;font-weight:600}
+  .bezel{background:linear-gradient(160deg,#5b6066,#3c4045);border-radius:12px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.5);width:1120px;max-width:100%}
+  .brand{display:flex;justify-content:space-between;color:#d2d6da;font-size:11px;margin-bottom:5px;padding:0 4px}.brand i{font-style:italic;font-weight:600}
+  .screen{background:var(--screen);border:3px solid #2c2f33;border-radius:3px;position:relative;width:100%;aspect-ratio:1024/768;overflow:hidden;font-size:11px;display:none}
+  .screen.show{display:block}
+  .title{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);font-size:15px;font-weight:700;color:var(--ink)}
+  .clock{position:absolute;right:1.5%;top:2%;font-size:9px;color:#54606c;font-family:Consolas,monospace}
+  .lbl{position:absolute;font-size:10px;font-weight:700;color:#54606c;text-transform:uppercase;letter-spacing:.4px}
+  .box{position:absolute;background:#fff;border:2px solid var(--navy);border-radius:3px;display:flex;align-items:center;padding:0 12px;font-family:Consolas,monospace;font-size:13px;color:var(--ink)}
+  .box.ph{color:#aab2b8}
+  .btn{position:absolute;border-radius:4px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;cursor:pointer;border:none;box-shadow:0 2px 0 rgba(0,0,0,.3);text-align:center;line-height:1.12}
+  .btn:active{transform:translateY(2px);box-shadow:0 0 0}
+  .btn.teal{background:linear-gradient(180deg,#34b5c4,#1d7f8c)}.btn.amber{background:linear-gradient(180deg,#e8a945,#9a6512)}
+  .btn.green{background:linear-gradient(180deg,#27c258,#157a37)}.btn.navy{background:linear-gradient(180deg,var(--navy-lt),var(--navy))}.btn.red{background:linear-gradient(180deg,#e0584c,#992c24)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hdr{position:absolute;font-size:11px;color:#54606c}.hdr b{color:var(--ink);font-family:Consolas,monospace}
+  .banner{position:absolute;border-radius:3px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;text-align:center;letter-spacing:.3px;background:#aeb6bc;padding:0 8px}
+  .banner.ok{background:linear-gradient(180deg,#27c258,#157a37)}.banner.bad{background:linear-gradient(180deg,#e0584c,#992c24);animation:fl .5s infinite}
+  @keyframes fl{50%{opacity:.5}}
+  .profile{position:absolute;background:#fff;border:1px solid #c4ccd2;border-radius:3px;padding:7px 10px;font-size:10px;color:var(--ink)}
+  .profile h4{font-size:10px;color:var(--navy);border-bottom:1px solid var(--navy);padding-bottom:2px;margin-bottom:4px;font-weight:700}
+  .profile .r{display:flex;justify-content:space-between;padding:1px 0;font-family:Consolas,monospace}
+  /* catalog buttons */
+  .catbtn{position:absolute;border-radius:3px;color:#fff;font-size:9.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;cursor:pointer;background:repeating-linear-gradient(45deg,var(--teal),var(--teal) 2px,var(--teal-dk) 2px,var(--teal-dk) 4px);border:1px solid #0d5e69}
+  .catbtn small{font-size:6.5px;font-weight:500;opacity:.9;margin-top:1px}
+  .catbtn.single{background:repeating-linear-gradient(45deg,#3f7fb5,#3f7fb5 2px,#2c5a82 2px,#2c5a82 4px);border-color:#23496b}
+  .catbtn.on{outline:3px solid #ffd000}
+  /* IO tile */
+  .iotile{position:absolute;border-radius:5px;border:2px solid #8a949c;background:#5a6570;color:#fff;display:flex;flex-direction:column;padding:6px 9px;transition:background .3s}
+  .iotile.checking{background:#c98a1a;border-color:#9a6512}
+  .iotile.allok{background:linear-gradient(160deg,#27c258,#157a37);border-color:#0d7a33;box-shadow:0 0 14px rgba(39,194,88,.6)}
+  .iotile.fail{background:linear-gradient(160deg,#e0584c,#992c24)}
+  .iotile .ttl{font-size:11px;font-weight:700;text-align:center;border-bottom:1px solid rgba(255,255,255,.4);padding-bottom:3px;margin-bottom:5px}
+  .iotile .status{font-size:13px;font-weight:700;text-align:center;margin-top:4px}
+  .inrow{display:flex;align-items:center;justify-content:space-between;padding:2px 4px;font-size:9.5px;border-radius:3px}
+  .inrow.active{background:rgba(255,255,255,.25);animation:fl .4s infinite}
+  .inrow.done{background:rgba(255,255,255,.12)}
+  .dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.5);flex-shrink:0}
+  .dot.on{background:#b6ffcb;box-shadow:0 0 6px #b6ffcb}.dot.chk{background:#ffe14d;box-shadow:0 0 6px #ffe14d;animation:fl .4s infinite}
+  /* tiles */
+  .tile{position:absolute;border-radius:3px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4);background:repeating-linear-gradient(45deg,var(--teal),var(--teal) 2px,var(--teal-dk) 2px,var(--teal-dk) 4px);border:1px solid #0d5e69}
+  .tile .v{font-size:12px;font-family:Consolas,monospace}.tile .l{font-size:6px;font-weight:500;margin-top:1px;opacity:.95;text-shadow:none;text-align:center;line-height:1}
+  .tile.b{background:repeating-linear-gradient(45deg,#258f7e,#258f7e 2px,#1b6b5d 2px,#1b6b5d 4px);border-color:#14524a}
+  .tile.hot{background:repeating-linear-gradient(45deg,var(--orange),var(--orange) 2px,#b6531a 2px,#b6531a 4px)}
+  .tile.peak{background:repeating-linear-gradient(45deg,var(--magenta),var(--magenta) 2px,#8a3277 2px,#8a3277 4px)}
+  .tile.over{outline:2px solid #ffe14d;animation:fl .4s infinite}
+  .graph{position:absolute;background:#fff;border:1px solid #c4ccd2;border-radius:2px;padding:2px}
+  .graph .gt{font-size:7px;font-weight:700;color:#54606c;text-transform:uppercase}.graph svg{width:100%;height:calc(100% - 9px)}
+  .sm{position:absolute;background:#16314e;color:#fff;border-radius:2px;display:flex;align-items:center;justify-content:space-between;padding:0 5px;font-size:7.5px}.sm .v{font-family:Consolas,monospace;font-weight:700}.sm.warn{background:#992c24}
+  .card{position:absolute;background:#fff;border:1px solid #c4ccd2;border-radius:3px;overflow:hidden}
+  .card h4{color:#fff;font-size:10px;padding:3px 7px;display:flex;justify-content:space-between;font-weight:700}
+  .card.a h4{background:var(--axisB)}.card.b h4{background:var(--purple)}
+  .card table{width:100%;border-collapse:collapse;font-size:8.5px}
+  .card td{padding:2px 4px;text-align:center;border-bottom:1px solid #eef2f5;font-family:Consolas,monospace}
+  .card th{background:#e7eef5;color:var(--navy);padding:2px;font-size:7.5px}
+  .dotr{display:inline-block;width:7px;height:7px;border-radius:50%}.dotr.pass{background:var(--green)}.dotr.fail{background:var(--red)}
+  .mode{position:absolute;font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;color:#fff}
+  .mode.scan{background:var(--teal-dk)}.mode.manual{background:var(--amber)}
+  .cap{max-width:1120px;margin-top:12px;font-size:12.5px;color:#9aa3a8;text-align:center;line-height:1.6}.cap b{color:#c8ccd0}
+</style>
+</head>
+<body>
+<div class="intro"><h1>Kinetix 5700 — MASTER Complete Flow (all features)</h1>
+<p>Menu → Identify (scan or manual) + Selected-vs-Scanned check → I/O check (blinking) → Test (tiles + 4 graphs) → Report. All safeguards included.</p></div>
+<div class="rotate">Turn phone SIDEWAYS + open in Chrome. Follow the buttons.</div>
+<div class="flow"><span id="f1" class="on">1·Menu</span><span id="f2">2·Identify</span><span id="f3">3·I/O Check</span><span id="f4">4·Test</span><span id="f5">5·Report</span></div>
+
+<div class="bezel">
+  <div class="brand"><i>Allen-Bradley</i><span>PanelView Plus 7 · Kinetix 5700</span></div>
+
+  <!-- SCREEN 1 MENU -->
+  <div class="screen show" id="menu">
+    <div class="title">KINETIX 5700 TESTING HMI</div><div class="clock" id="ck1">--:--:--</div>
+    <div class="lbl" style="left:2%;top:9%">DUAL-AXIS (D-series · 2 motors)</div>
+    <div id="dualGrid"></div>
+    <div class="lbl" style="left:2%;top:40%">SINGLE-AXIS (S-series · 1 motor)</div>
+    <div id="singleGrid"></div>
+    <div class="btn teal" style="left:2%;top:86%;width:26%;height:10%" onclick="toIdentify()">Barcode Auto-Test ▶</div>
+    <div class="hdr" style="left:30%;top:89%">Select a catalog above (intention), then Barcode Auto-Test</div>
+  </div>
+
+  <!-- SCREEN 2 IDENTIFY -->
+  <div class="screen" id="identify">
+    <div class="title">DRIVE IDENTIFICATION &amp; VERIFY</div><div class="clock" id="ck2">--:--:--</div>
+    <div class="mode scan" id="modeTag" style="left:41%;top:8%">MODE: BARCODE SCAN</div>
+    <div class="btn teal" style="left:3%;top:12.5%;width:45%;height:8%" onclick="setMode('scan')">1. BARCODE SCAN (normal)</div>
+    <div class="btn amber" style="left:52%;top:12.5%;width:45%;height:8%" onclick="setMode('manual')">2. MANUAL TYPE (barcode damaged)</div>
+
+    <div id="scanArea">
+      <div class="lbl" style="left:3%;top:23%">Scan the drive barcode</div>
+      <div class="box ph" id="scanBox" style="left:3%;top:26.5%;width:60%;height:7%">waiting for scan...</div>
+      <div class="btn teal" style="left:65%;top:26.5%;width:15%;height:7%;font-size:10px" onclick="scanSame()">Scan (match)</div>
+      <div class="btn amber" style="left:81%;top:26.5%;width:16%;height:7%;font-size:9px" onclick="scanDiff()">Scan (wrong)</div>
+    </div>
+    <div id="manualArea" style="display:none">
+      <div class="lbl" style="left:3%;top:23%">Type catalog + serial (barcode damaged)</div>
+      <div class="hdr" style="left:3%;top:27%">Catalog:</div>
+      <div class="box" id="manCat" style="left:13%;top:26%;width:36%;height:6.5%"></div>
+      <div class="hdr" style="left:3%;top:35%">Serial:</div>
+      <div class="box" id="manSer" style="left:13%;top:34%;width:36%;height:6.5%">SN-77770001</div>
+      <div class="btn amber" style="left:52%;top:29%;width:20%;height:7%;font-size:10px" onclick="doManual()">Confirm Manual</div>
+    </div>
+
+    <!-- verify cards -->
+    <div class="hdr" style="left:3%;top:44%">SELECTED (button): <b id="selVal">-</b></div>
+    <div class="hdr" style="left:3%;top:49%">ENTERED (scan/manual): <b id="entVal">-</b></div>
+    <div class="hdr" style="left:3%;top:54%">Serial: <b id="serVal">-</b> &nbsp; Source: <b id="srcVal">-</b></div>
+
+    <div class="banner" id="idBanner" style="left:3%;top:60%;width:62%;height:11%">SELECT + IDENTIFY</div>
+    <div class="profile" id="idProf" style="left:67%;top:44%;width:30%;height:27%;display:none">
+      <h4>Loaded Profile</h4>
+      <div class="r"><span>Cont limit</span><b id="pCont">-</b></div>
+      <div class="r"><span>Peak limit</span><b id="pPeak">-</b></div>
+      <div class="r"><span>Axes</span><b id="pAxes">-</b></div>
+    </div>
+
+    <button class="btn green" id="bProceed" style="left:3%;top:87%;width:28%;height:9%;opacity:.4;pointer-events:none" onclick="toIOCheck()">Proceed to I/O ▶</button>
+    <button class="btn navy" style="left:33%;top:87%;width:16%;height:9%" onclick="go('menu')">◀ Menu</button>
+  </div>
+
+  <!-- SCREEN 3 IO CHECK -->
+  <div class="screen" id="iocheck">
+    <div class="title">DIGITAL I/O CHECK</div><div class="clock" id="ck3">--:--:--</div>
+    <div class="iotile" id="iotile" style="left:30%;top:12%;width:40%;height:52%">
+      <div class="ttl">DIGITAL I/O + SAFETY CHECK</div>
+      <div class="inrow" id="r_en"><span>Enable (24V)</span><span class="dot" id="d_en"></span></div>
+      <div class="inrow" id="r_es"><span>E-Stop OK</span><span class="dot" id="d_es"></span></div>
+      <div class="inrow" id="r_door"><span>Door Interlock</span><span class="dot" id="d_door"></span></div>
+      <div class="inrow" id="r_rdy"><span>Drive Ready</span><span class="dot" id="d_rdy"></span></div>
+      <div class="inrow" id="r_start"><span>Start Permit</span><span class="dot" id="d_start"></span></div>
+      <div class="status" id="ioStatus">NOT CHECKED</div>
+    </div>
+    <button class="btn amber" id="bIOcheck" style="left:30%;top:68%;width:40%;height:9%" onclick="runIOCheck()">▶ CHECK I/O</button>
+    <button class="btn green" id="bToTest" style="left:30%;top:80%;width:40%;height:9%;opacity:.4;pointer-events:none" onclick="toTest()">Proceed to Test ▶</button>
+    <button class="btn navy" style="left:2%;top:90%;width:14%;height:8%" onclick="go('identify')">◀ Back</button>
+  </div>
+
+  <!-- SCREEN 4 TEST -->
+  <div class="screen" id="test">
+    <div class="title" id="testTitle">DRIVE TEST</div><div class="clock" id="ck4">--:--:--</div>
+    <div class="hdr" style="left:1.5%;top:8%">Serial: <b id="tSer">-</b> · Source: <b id="tSrc">-</b></div>
+    <div class="lbl" style="left:1.5%;top:12%;color:var(--teal-dk)">AXIS A</div>
+    <div class="tile hot" id="tA_cur" style="left:1.5%;top:14.5%;width:12.5%;height:7%"><span class="v">0.0</span><span class="l">Current</span></div>
+    <div class="tile" style="left:15%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_volt">62.8</span><span class="l">Voltage</span></div>
+    <div class="tile" style="left:28.5%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_freq">36</span><span class="l">Freq</span></div>
+    <div class="tile" style="left:42%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_dc">680</span><span class="l">DC Bus</span></div>
+    <div class="tile" style="left:55.5%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_spd">0</span><span class="l">Speed%</span></div>
+    <div class="tile peak" style="left:69%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_pk">0.0</span><span class="l">Peak</span></div>
+    <div class="tile" style="left:82.5%;top:14.5%;width:12.5%;height:7%"><span class="v" id="tA_rpm">0</span><span class="l">RPM</span></div>
+    <div class="lbl bRow" style="left:1.5%;top:22.5%;color:var(--axisB)">AXIS B</div>
+    <div class="tile b bRow" id="tB_cur" style="left:1.5%;top:25%;width:12.5%;height:7%"><span class="v">0.0</span><span class="l">B:Current</span></div>
+    <div class="tile b bRow" style="left:15%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_volt">62.5</span><span class="l">B:Voltage</span></div>
+    <div class="tile b bRow" style="left:28.5%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_freq">36</span><span class="l">B:Freq</span></div>
+    <div class="tile b bRow" style="left:42%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_dc">680</span><span class="l">B:DC Bus</span></div>
+    <div class="tile b bRow" style="left:55.5%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_spd">0</span><span class="l">B:Speed</span></div>
+    <div class="tile b bRow" style="left:69%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_pk">0.0</span><span class="l">B:Peak</span></div>
+    <div class="tile b bRow" style="left:82.5%;top:25%;width:12.5%;height:7%"><span class="v" id="tB_rpm">0</span><span class="l">B:RPM</span></div>
+    <div class="graph" style="left:1.5%;top:34%;width:32%;height:24%"><div class="gt" style="color:var(--orange)">Current (A)</div>
+      <svg viewBox="0 0 200 60" preserveAspectRatio="none"><line id="lim" x1="0" y1="30" x2="200" y2="30" stroke="var(--red)" stroke-dasharray="3 2"/><polyline id="gA" points="" fill="none" stroke="var(--orange)" stroke-width="1.5"/><polyline id="gPk" points="" fill="none" stroke="var(--magenta)" stroke-width="1.1"/><polyline id="gB" points="" fill="none" stroke="var(--axisB)" stroke-width="1.2"/></svg></div>
+    <div class="graph" style="left:34.5%;top:34%;width:32%;height:24%"><div class="gt" style="color:var(--orange)">Voltage (V)</div>
+      <svg viewBox="0 0 200 60" preserveAspectRatio="none"><polyline id="gV" points="" fill="none" stroke="var(--orange)" stroke-width="1.5"/></svg></div>
+    <div class="graph" style="left:1.5%;top:59%;width:32%;height:24%"><div class="gt" style="color:var(--blue)">RPM</div>
+      <svg viewBox="0 0 200 60" preserveAspectRatio="none"><polyline id="gR" points="" fill="none" stroke="var(--blue)" stroke-width="1.5"/></svg></div>
+    <div class="graph" style="left:34.5%;top:59%;width:32%;height:24%"><div class="gt" style="color:var(--purple)">Torque %</div>
+      <svg viewBox="0 0 200 60" preserveAspectRatio="none"><polyline id="gT" points="" fill="none" stroke="var(--purple)" stroke-width="1.5"/></svg></div>
+    <div class="lbl" style="left:68.5%;top:33%">Temps</div>
+    <div class="sm" style="left:68.5%;top:35.5%;width:30%;height:4.5%"><span>Conv °C</span><span class="v" id="t_c">37</span></div>
+    <div class="sm" style="left:68.5%;top:40.5%;width:30%;height:4.5%"><span>Inv °C</span><span class="v" id="t_i">46</span></div>
+    <div class="sm" style="left:68.5%;top:45.5%;width:30%;height:4.5%"><span>Motor °C</span><span class="v">32</span></div>
+    <div class="lbl" style="left:68.5%;top:51%">Capacity %</div>
+    <div class="sm" id="cap_i" style="left:68.5%;top:53.5%;width:30%;height:4.5%"><span>Inv Cap%</span><span class="v" id="c_i">36</span></div>
+    <div class="banner" id="tBanner" style="left:68.5%;top:60%;width:30%;height:8%">READY</div>
+    <button class="btn green" id="bStart" style="left:1.5%;top:87%;width:15%;height:9%" onclick="runTest()">▶ START</button>
+    <button class="btn red" style="left:17.5%;top:87%;width:15%;height:9%" onclick="stopTest()">■ STOP</button>
+    <button class="btn navy" id="bReport" style="left:68.5%;top:87%;width:30%;height:9%;opacity:.4;pointer-events:none" onclick="buildReport()">View Report ▶</button>
+  </div>
+
+  <!-- SCREEN 5 REPORT -->
+  <div class="screen" id="report">
+    <div class="title">TEST RESULT</div><div class="clock" id="ck5">--:--:--</div>
+    <div class="hdr" style="left:2%;top:9%">Catalog: <b id="rpCat">-</b></div>
+    <div class="hdr" style="left:38%;top:9%">Serial: <b id="rpSer">-</b></div>
+    <div class="hdr" style="left:72%;top:9%">Source: <b id="rpSrc">-</b></div>
+    <div class="card a" id="cardA" style="left:2%;top:15%;width:46%;height:40%"><h4><span>AXIS A</span><span id="rA">-</span></h4><table id="tblA"></table></div>
+    <div class="card b" id="cardB" style="left:52%;top:15%;width:46%;height:40%"><h4><span>AXIS B</span><span id="rB">-</span></h4><table id="tblB"></table></div>
+    <div class="banner" id="rpBanner" style="left:2%;top:58%;width:96%;height:11%">-</div>
+    <div class="hdr" style="left:2%;top:72%;font-size:9px" id="rpFile">-</div>
+    <button class="btn green" style="left:2%;top:86%;width:22%;height:9%">💾 Save USB</button>
+    <button class="btn navy" style="left:26%;top:86%;width:20%;height:9%" onclick="go('test')">◀ Test</button>
+    <button class="btn navy" style="left:78%;top:86%;width:20%;height:9%" onclick="fullReset()">◀ Menu</button>
+  </div>
+</div>
+<div class="cap" id="cap"><b>Step 1 — Main Menu.</b> Press a catalog (your intention), then tap Barcode Auto-Test.</div>
+
+<script>
+  const $=id=>document.getElementById(id);
+  function ck(){const t=new Date().toLocaleTimeString();['ck1','ck2','ck3','ck4','ck5'].forEach(i=>{if($(i))$(i).textContent=t;});}
+  setInterval(ck,1000);ck();
+  const DUAL=[['D006',2.5,6.3],['D012',5,12.5],['D020',8,20],['D032',13,32.5],['D057',23,57.5]];
+  const SINGLE=[['S086',43,86],['S130',65,130],['S160',85,160]];
+  const DB={};
+  DUAL.forEach(([s,c,p])=>{DB['2198-'+s+'-ERS3']={c,p,dual:true};DB['2198-'+s+'-ERS4']={c,p,dual:true};});
+  SINGLE.forEach(([s,c,p])=>{DB['2198-'+s+'-ERS3']={c,p,dual:false};DB['2198-'+s+'-ERS4']={c,p,dual:false};});
+
+  let selected=null, entered=null, serial=null, source=null, mode='scan', verified=false;
+  let ioOK=false, cur={cat:'',c:5,p:12.5,dual:true};
+
+  // build menu
+  function buildMenu(){
+    let dh='';let x=2;DUAL.forEach(([sz,c,p])=>{['ERS3','ERS4'].forEach((sf,idx)=>{
+      const y=idx===0?12:23;const cat='2198-'+sz+'-'+sf;
+      dh+=`<div class="catbtn" data-c="${cat}" style="left:${x}%;top:${y}%;width:17.5%;height:9%" onclick="pickCat('${cat}')">2198-${sz}<small>${sf} · ${c}/${p}A</small></div>`;
+    });x+=19;});
+    $('dualGrid').innerHTML=dh;
+    let sh='';x=2;SINGLE.forEach(([sz,c,p])=>{['ERS3','ERS4'].forEach((sf,idx)=>{
+      const y=idx===0?43:54;const cat='2198-'+sz+'-'+sf;
+      sh+=`<div class="catbtn single" data-c="${cat}" style="left:${x}%;top:${y}%;width:17.5%;height:9%" onclick="pickCat('${cat}')">2198-${sz}<small>${sf} · ${c}/${p}A</small></div>`;
+    });x+=19;});
+    $('singleGrid').innerHTML=sh;
+  }
+  buildMenu();
+
+  function setFlow(s){const m={menu:'f1',identify:'f2',iocheck:'f3',test:'f4',report:'f5'};['f1','f2','f3','f4','f5'].forEach(f=>$(f).classList.remove('on'));if(m[s])$(m[s]).classList.add('on');}
+  function go(s){document.querySelectorAll('.screen').forEach(e=>e.classList.remove('show'));$(s).classList.add('show');setFlow(s);}
+
+  function pickCat(cat){
+    selected=cat;
+    document.querySelectorAll('.catbtn').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+    $('cap').innerHTML='<b>Selected '+cat.replace('2198-','')+'.</b> Now tap Barcode Auto-Test to identify the actual drive.';
+  }
+  function toIdentify(){
+    if(!selected){$('cap').innerHTML='<b>Please select a catalog first</b> (press a button), then Barcode Auto-Test.';return;}
+    go('identify');resetIdentify();
+    $('selVal').textContent=selected;
+    $('manCat').textContent=selected; // prefill manual for demo
+    $('cap').innerHTML='<b>Identify the drive.</b> Scan the barcode (or Manual Type if damaged). The entered drive must match your selection.';
+  }
+  function resetIdentify(){
+    entered=null;serial=null;source=null;verified=false;
+    $('entVal').textContent='-';$('serVal').textContent='-';$('srcVal').textContent='-';
+    $('scanBox').className='box ph';$('scanBox').textContent='waiting for scan...';
+    $('idBanner').className='banner';$('idBanner').textContent='SELECT + IDENTIFY';
+    $('idProf').style.display='none';
+    $('bProceed').style.opacity='.4';$('bProceed').style.pointerEvents='none';
+    setMode('scan');
+  }
+  function setMode(m){mode=m;$('modeTag').className='mode '+m;$('modeTag').textContent='MODE: '+(m==='scan'?'BARCODE SCAN':'MANUAL TYPE');
+    $('scanArea').style.display=(m==='scan')?'block':'none';$('manualArea').style.display=(m==='manual')?'block':'none';}
+  function scanSame(){entered=selected;serial='SN-77770001';source='SCAN';$('scanBox').classList.remove('ph');$('scanBox').textContent=selected+'*'+serial;verify();}
+  function scanDiff(){const wrong=(selected==='2198-D006-ERS3')?'2198-D032-ERS3':'2198-D006-ERS3';entered=wrong;serial='SN-99999999';source='SCAN';$('scanBox').classList.remove('ph');$('scanBox').textContent=wrong+'*'+serial;verify();}
+  function doManual(){entered=$('manCat').textContent.trim();serial=$('manSer').textContent.trim();source='MANUAL';verify();}
+  function verify(){
+    $('entVal').textContent=entered;$('serVal').textContent=serial;$('srcVal').textContent=source;
+    const p=DB[entered];
+    // check 1: recognised?  check 2: matches selection?
+    if(!p){
+      $('idBanner').className='banner bad';$('idBanner').textContent='✗ NOT RECOGNISED — check entry';
+      $('idProf').style.display='none';verified=false;
+    }else if(entered!==selected){
+      $('idBanner').className='banner bad';
+      $('idBanner').textContent='✗ MISMATCH! Selected '+selected.replace('2198-','').replace('-ERS3','').replace('-ERS4','')+' but got '+entered.replace('2198-','').replace('-ERS3','').replace('-ERS4','')+' — BLOCKED';
+      $('idProf').style.display='none';verified=false;
+      $('cap').innerHTML='<b>MISMATCH BLOCKED.</b> The identified drive is not the one you selected. Proceed is locked.';
+    }else{
+      $('idBanner').className='banner ok';$('idBanner').textContent='✓ VERIFIED — '+entered.replace('2198-','')+' — READY';
+      $('idProf').style.display='block';
+      $('pCont').textContent=p.c+' A';$('pPeak').textContent=p.p+' A';$('pAxes').textContent=p.dual?'2 (A+B)':'1';
+      cur={cat:entered,c:p.c,p:p.p,dual:p.dual};verified=true;
+      $('bProceed').style.opacity='1';$('bProceed').style.pointerEvents='auto';
+      $('cap').innerHTML='<b>Verified.</b> Selected = identified. Proceed to the I/O check.';
+    }
+  }
+  function toIOCheck(){if(!verified)return;go('iocheck');resetIO();$('cap').innerHTML='<b>I/O Check.</b> Tap CHECK I/O. Each input blinks then locks green. All green = proceed to test.';}
+
+  const inputs=['en','es','door','rdy','start'];
+  function resetIO(){ioOK=false;$('iotile').className='iotile';$('ioStatus').textContent='NOT CHECKED';
+    inputs.forEach(k=>{$('d_'+k).className='dot';$('r_'+k).className='inrow';});
+    $('bToTest').style.opacity='.4';$('bToTest').style.pointerEvents='none';}
+  async function runIOCheck(){
+    $('bIOcheck').disabled=true;$('iotile').className='iotile checking';$('ioStatus').textContent='CHECKING...';
+    for(const k of inputs){
+      $('r_'+k).classList.add('active');$('d_'+k).classList.add('chk');
+      $('ioStatus').textContent='CHECKING '+k.toUpperCase();
+      await new Promise(r=>setTimeout(r,800));
+      $('r_'+k).classList.remove('active');$('r_'+k).classList.add('done');
+      $('d_'+k).classList.remove('chk');$('d_'+k).classList.add('on');
+      await new Promise(r=>setTimeout(r,150));
+    }
+    $('iotile').className='iotile allok';$('ioStatus').textContent='ALL I/O OK';ioOK=true;
+    $('bToTest').style.opacity='1';$('bToTest').style.pointerEvents='auto';$('bIOcheck').disabled=false;
+    $('cap').innerHTML='<b>All I/O OK.</b> Safety chain verified. Proceed to the motor test.';
+  }
+  function toTest(){if(!ioOK)return;go('test');prepTest();$('cap').innerHTML='<b>Test screen.</b> Tap START. Dual drives run 2 axes; single runs 1.';}
+
+  function prepTest(){
+    $('testTitle').textContent=cur.cat.replace('2198-','')+' — TEST';
+    $('tSer').textContent=serial;$('tSrc').textContent=source;
+    document.querySelectorAll('.bRow').forEach(e=>e.style.display=cur.dual?'':'none');
+    ['tA_cur','tB_cur'].forEach(i=>{$(i).querySelector('.v').textContent='0.0';});
+    $('tBanner').className='banner';$('tBanner').textContent='READY';
+    $('bReport').style.opacity='.4';$('bReport').style.pointerEvents='none';
+    clearGraphs();
+  }
+  let running=false,abort=false,ga=[],gb=[],gpk=[],gv=[],gr=[],gt=[],lastR={};
+  function clearGraphs(){ga=[];gb=[];gpk=[];gv=[];gr=[];gt=[];['gA','gB','gPk','gV','gR','gT'].forEach(i=>$(i).setAttribute('points',''));}
+  async function runTest(){
+    if(running)return;running=true;abort=false;$('bStart').disabled=true;
+    const CONT=cur.c,PEAK=cur.p;clearGraphs();
+    $('lim').setAttribute('y1',(60-CONT/(PEAK*1.2)*60).toFixed(1));$('lim').setAttribute('y2',(60-CONT/(PEAK*1.2)*60).toFixed(1));
+    $('tBanner').className='banner';$('tBanner').textContent='RUNNING';
+    let overA=false,overB=false,pk=0,pkB=0,sd={};
+    for(let s=0;s<4;s++){const pct=(s+1)*25;
+      for(let t=0;t<12;t++){
+        if(abort)break;
+        const iA=CONT*(pct/100)*(0.9+Math.random()*0.06);
+        const iB=cur.dual?CONT*(pct/100)*(0.9+Math.random()*0.06):0;
+        const rpm=Math.round(5000*(pct/100)*(0.99+Math.random()*0.02));
+        const volt=62+Math.random()*2,tq=pct*(0.95+Math.random()*0.06);
+        pk=Math.max(pk,iA*(cur.dual?2.5:2.0));pkB=Math.max(pkB,iB*2.5);
+        if(iA>CONT)overA=true;if(iB>CONT)overB=true;
+        $('tA_cur').querySelector('.v').textContent=iA.toFixed(2);$('tA_spd').textContent=Math.round(iA/CONT*100);
+        $('tA_pk').textContent=pk.toFixed(1);$('tA_rpm').textContent=rpm;$('tA_cur').classList.toggle('over',iA>CONT);
+        if(cur.dual){$('tB_cur').querySelector('.v').textContent=iB.toFixed(2);$('tB_spd').textContent=Math.round(iB/CONT*100);$('tB_pk').textContent=pkB.toFixed(1);$('tB_rpm').textContent=Math.round(rpm*0.998);}
+        $('t_c').textContent=Math.round(37+s*3);$('t_i').textContent=Math.round(46+s*4);
+        $('c_i').textContent=Math.round(36+(pct/100)*55);$('cap_i').classList.toggle('warn',(36+(pct/100)*55)>95);
+        const x=((s*12+t)*(200/48)).toFixed(1);
+        ga.push(x+','+(60-Math.min(iA,PEAK*1.2)/(PEAK*1.2)*60).toFixed(1));
+        if(cur.dual)gb.push(x+','+(60-Math.min(iB,PEAK*1.2)/(PEAK*1.2)*60).toFixed(1));
+        gpk.push(x+','+(60-Math.min(pk,PEAK*1.2)/(PEAK*1.2)*60).toFixed(1));
+        gv.push(x+','+(60-volt/100*60).toFixed(1));gr.push(x+','+(60-rpm/5500*60).toFixed(1));gt.push(x+','+(60-tq/110*60).toFixed(1));
+        $('gA').setAttribute('points',ga.join(' '));$('gB').setAttribute('points',gb.join(' '));$('gPk').setAttribute('points',gpk.join(' '));
+        $('gV').setAttribute('points',gv.join(' '));$('gR').setAttribute('points',gr.join(' '));$('gT').setAttribute('points',gt.join(' '));
+        await new Promise(r=>setTimeout(r,70));
+      }
+      sd[(s+1)*25]={iA:CONT*((s+1)*25/100),pkA:pk,iB:cur.dual?CONT*((s+1)*25/100):0,pkB:pkB,rpm:Math.round(5000*((s+1)*25/100))};
+    }
+    $('tA_cur').classList.remove('over');
+    lastR={sd,overA,overB,cont:CONT};
+    if(abort){$('tBanner').className='banner';$('tBanner').textContent='ABORTED';}
+    else{const fail=overA||(cur.dual&&overB);
+      $('tBanner').className='banner '+(fail?'bad':'ok');$('tBanner').textContent=fail?'FAIL':'PASS';
+      $('bReport').style.opacity='1';$('bReport').style.pointerEvents='auto';}
+    $('bStart').disabled=false;running=false;
+  }
+  function stopTest(){if(running)abort=true;}
+  function buildReport(){
+    $('rpCat').textContent=cur.cat;$('rpSer').textContent=serial;$('rpSrc').textContent=source;
+    const steps=[25,50,75,100],sd=lastR.sd||{};
+    function rows(ax){let h='<tr><th>Step</th><th>Cur</th><th>Peak</th><th>RPM</th><th>P/F</th></tr>';
+      steps.forEach(st=>{const d=sd[st]||{};const cv=ax==='A'?(d.iA||0):(d.iB||0);const pv=ax==='A'?(d.pkA||0):(d.pkB||0);
+        const fail=cv>lastR.cont;h+=`<tr><td>${st}%</td><td>${cv.toFixed(2)}</td><td>${pv.toFixed(1)}</td><td>${d.rpm||0}</td><td><span class="dotr ${fail?'fail':'pass'}"></span></td></tr>`;});return h;}
+    $('tblA').innerHTML=rows('A');$('rA').textContent=lastR.overA?'FAIL':'PASS';
+    if(cur.dual){$('cardB').style.display='block';$('tblB').innerHTML=rows('B');$('rB').textContent=lastR.overB?'FAIL':'PASS';}
+    else{$('cardB').style.display='none';}
+    const fail=lastR.overA||(cur.dual&&lastR.overB);
+    $('rpBanner').className='banner '+(fail?'bad':'ok');
+    $('rpBanner').textContent=fail?('MODULE FAIL'+(cur.dual?' — A '+(lastR.overA?'FAIL':'PASS')+', B '+(lastR.overB?'FAIL':'PASS'):'')):'MODULE PASS — within limits';
+    $('rpFile').textContent='Saved: '+cur.cat.replace('2198-','')+'_'+serial+'_report.csv  (source: '+source+')';
+    go('report');
+  }
+  function fullReset(){selected=null;document.querySelectorAll('.catbtn').forEach(b=>b.classList.remove('on'));go('menu');$('cap').innerHTML='<b>Step 1 — Main Menu.</b> Press a catalog, then Barcode Auto-Test.';}
+</script>
+</body>
+</html>
