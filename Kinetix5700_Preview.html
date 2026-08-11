@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Kinetix 5700 Simplified Flow Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", Arial, sans-serif;
+    background: #0d1b2a; color: #1a1a1a;
+    display: flex; flex-direction: column; align-items: center; padding: 20px;
+  }
+  .screen {
+    width: 1020px; max-width: 97vw; background: #f4f6f9; border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5); margin-bottom: 20px; overflow: hidden;
+    border: 3px solid #1a3c6e; display: none;
+  }
+  .screen.active { display: block; }
+  .titlebar {
+    background: #1a3c6e; color: white; padding: 10px 16px; font-weight: bold; font-size: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .body { padding: 18px; }
+  .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+  .cat-btn {
+    padding: 14px 6px; border-radius: 5px; text-align: center; font-size: 12.5px; font-weight: bold;
+    color: white; cursor: pointer; border: none; background: #2a5a9e;
+  }
+  .cat-btn.single { background: #1a1a2a; }
+  .cat-btn:hover { filter: brightness(1.2); }
+  .section-label { font-weight: bold; color: #1a3c6e; margin: 14px 0 8px; font-size: 14px; }
+  button.action {
+    padding: 10px 18px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;
+    font-size: 12.5px; color: white;
+  }
+  .btn-green { background: #2e8b3d; } .btn-red { background: #c0392b; }
+  .btn-orange { background: #d68910; } .btn-blue { background: #2a5a9e; } .btn-gray { background: #555; }
+  .btn-toggle { background: #b7c2d0; color: #1a1a1a; }
+  .btn-toggle.active { background: #2a5a9e; color: white; }
+  .status { font-size: 12px; color: #555; margin-top: 8px; }
+  .note {
+    background: #fff6e0; border-left: 4px solid #d68910; padding: 10px 12px; font-size: 12.5px;
+    margin-bottom: 14px; color: #7a4a00; width: 1020px; max-width: 97vw;
+  }
+  select, input[type=number] { padding: 6px; font-size: 12.5px; border-radius: 4px; border: 1px solid #b7c2d0; }
+  canvas { width: 100%; background: #0a1120; border-radius: 4px; }
+  .timestamp { color: #8CA3BD; font-size: 10.5px; margin-bottom: 4px; font-family: monospace; }
+  .scrollrow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .scrollrow input[type=range] { flex: 1; }
+  .live-badge { font-size: 10px; font-weight: bold; padding: 2px 7px; border-radius: 10px; }
+  .live-badge.live { background: #2e8b3d; color: white; }
+  .live-badge.hist { background: #d68910; color: white; }
+  .setpoint-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; flex-wrap: wrap; }
+  .setpoint-value { font-size: 16px; font-weight: bold; color: #1a3c6e; min-width: 78px; text-align: center;
+    background: white; padding: 6px 10px; border-radius: 4px; border: 1px solid #b7c2d0; }
+  .setpoint-row input[type=range] { flex: 1; min-width: 140px; }
+  .countdown { font-size: 22px; font-weight: bold; color: #1a3c6e; text-align: center; margin: 6px 0; }
+  .passfail { padding: 10px; text-align: center; font-size: 16px; font-weight: bold; border-radius: 5px; margin-top: 8px; color: white; }
+  .passfail.idle { background: #6c757d; }
+  .passfail.pass { background: #2e8b3d; }
+  .passfail.fail { background: #c0392b; }
+  label.small { font-size: 11.5px; color: #555; font-weight: bold; }
+
+  .channels { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .channel-col {
+    flex: 1; min-width: 460px; background: #eef2f7; border-radius: 8px; padding: 14px;
+    border: 2px solid #c7d3e0;
+  }
+  .channel-col.axisB { border-color: #d68910; }
+  .channel-title {
+    font-size: 15px; font-weight: bold; color: #1a3c6e; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .metrics-mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+  .metric-mini { background: #1a3c6e; color: white; padding: 8px 4px; border-radius: 4px; text-align: center; }
+  .metric-mini .val { font-size: 15px; font-weight: bold; }
+  .metric-mini .lab { font-size: 9px; opacity: 0.85; }
+  .graphbox { background: #10182a; border-radius: 6px; padding: 8px; margin-top: 8px; }
+  .graph-title { color: #7fd0ff; font-size: 11px; font-weight: bold; margin-bottom: 4px; }
+  .mode-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .master-panel {
+    background: #1a3c6e; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .master-panel .title { color: white; font-weight: bold; font-size: 14px; margin-right: 6px; }
+  .master-panel button.action { font-size: 13px; padding: 11px 20px; }
+  .fault-indicator {
+    margin-top: 8px; padding: 8px 10px; border-radius: 4px; font-size: 12px; font-weight: bold;
+    text-align: center;
+  }
+  .fault-indicator.ok { background: #d4edda; color: #155724; }
+  .fault-indicator.active { background: #f8d7da; color: #721c24; }
+  .fault-panel {
+    background: #10182a; border-radius: 8px; padding: 14px 16px; margin-top: 16px;
+  }
+  .fault-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+  .fault-header .title { color: white; font-weight: bold; font-size: 15px; }
+  .fault-list { max-height: 220px; overflow-y: auto; background: #0a1120; border-radius: 6px; padding: 8px; }
+  .fault-empty { color: #8CA3BD; font-size: 12.5px; padding: 10px; text-align: center; }
+  .fault-entry {
+    display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 4px;
+    margin-bottom: 6px; font-size: 12px; align-items: center;
+  }
+  .fault-entry.uncleared { background: #3a1a1a; color: #ff9b9b; }
+  .fault-entry.cleared { background: #1a2a3a; color: #8CA3BD; }
+  .fault-entry .ftime { font-family: monospace; opacity: 0.85; }
+  .fault-entry .ftag { font-size: 10px; padding: 2px 6px; border-radius: 8px; background: #2e8b3d; color: white; margin-left: 8px; }
+
+  .dut-panel { background: #eef2f7; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; border: 1px solid #c7d3e0; }
+  .dut-title { font-weight: bold; color: #1a3c6e; font-size: 14px; margin-bottom: 8px; }
+  .dut-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .dut-row label { width: 130px; }
+  .dut-row input[type=text] { flex: 1; padding: 9px 10px; font-size: 13px; border-radius: 4px; border: 1px solid #b7c2d0; background: white; }
+  .kbd-btn {
+    width: 40px; height: 38px; font-size: 18px; border: none; border-radius: 4px; cursor: pointer;
+    background: #2a5a9e; color: white;
+  }
+
+  .kbd-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6); z-index: 999; align-items: center; justify-content: center;
+  }
+  .kbd-overlay.show { display: flex; }
+  .kbd-modal { background: #1a2a3a; border-radius: 10px; padding: 18px; width: 560px; max-width: 92vw; }
+  .kbd-target-label { color: #7fd0ff; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
+  .kbd-preview { width: 100%; padding: 12px; font-size: 18px; border-radius: 5px; border: none; margin-bottom: 12px; font-family: monospace; }
+  .kbd-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .kbd-row { display: flex; gap: 5px; justify-content: center; }
+  .kbd-key {
+    background: #2e4560; color: white; border: none; border-radius: 4px; padding: 10px 0; width: 40px;
+    font-size: 14px; cursor: pointer;
+  }
+  .kbd-key:hover { background: #3a5a80; }
+  .kbd-key.wide { width: 90px; }
+  .kbd-actionrow { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+  .history-panel { background: #10182a; border-radius: 8px; padding: 14px 16px; margin-top: 16px; }
+  .history-table-wrap { overflow-x: auto; }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 11.5px; color: #d7e3f0; }
+  .history-table th { background: #1a3c6e; color: white; padding: 7px; text-align: left; }
+  .history-table td { padding: 7px; border-bottom: 1px solid #1e2a44; }
+
+  .io-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0; }
+  .io-item { background: #eef2f7; border-radius: 6px; padding: 12px 14px; border: 1px solid #c7d3e0; }
+  .io-toggle-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: bold; color: #1a3c6e; cursor: pointer; }
+  .io-toggle-label input[type=checkbox] { width: 20px; height: 20px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  PREVIEW: Main Menu â tap catalog â Digital I/O Check â Drive Test (no barcode screen). I/O Check must
+  pass before "Proceed to Drive Test" is enabled, matching a real safety interlock. Axis A and Axis B
+  have fully INDEPENDENT controls â separate setpoints, Auto/Manual mode, Start/Stop, countdowns (in
+  minutes), and Pass/Fail. Runs in your browser only.
+</div>
+
+<!-- MAIN MENU -->
+<div class="screen active" id="mainmenu">
+  <div class="titlebar">SCREEN 1 â Main Menu (tap catalog â I/O Check â Drive Test)</div>
+  <div class="body">
+    <div class="section-label">DUAL-AXIS (D-SERIES â 2 MOTORS)</div>
+    <div class="cat-grid" id="dualGrid"></div>
+    <div class="section-label">SINGLE-AXIS (S-SERIES â 1 MOTOR)</div>
+    <div class="cat-grid" id="singleGrid" style="grid-template-columns: repeat(3, 1fr);"></div>
+    <div class="setpoint-row">
+      <button class="action btn-gray" onclick="goTo('debug')">TEST Debug</button>
+      <button class="action btn-red" onclick="alert('Shutdown simulated')">Shutdown</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIGITAL I/O CHECK -->
+<div class="screen" id="iocheck">
+  <div class="titlebar">SCREEN 2 â Digital I/O Check <span id="ioCatLabel" style="font-weight:normal;font-size:13px;"></span></div>
+  <div class="body">
+    <div class="io-grid">
+      <div class="io-item">
+        <label class="io-toggle-label">
+          <input type="checkbox" id="io_Enable" checked onchange="ioUpdatePending()"> IO_Enable â 24V Control Power
+        </label>
+      </div>
+      <div class="io-item">
+        <label class="io-toggle-label">
+          <input type="checkbox" id="io_EStop" checked onchange="ioUpdatePending()"> IO_EStop â E-Stop Circuit Healthy
+        </label>
+      </div>
+      <div class="io-item">
+        <label class="io-toggle-label">
+          <input type="checkbox" id="io_Door" checked onchange="ioUpdatePending()"> IO_Door â Door / Guard Interlock Closed
+        </label>
+      </div>
+      <div class="io-item">
+        <label class="io-toggle-label">
+          <input type="checkbox" id="io_DriveReady" checked onchange="ioUpdatePending()"> IO_DriveReady â Drive Ready
+        </label>
+      </div>
+    </div>
+    <p class="status">(Checkboxes simulate real field signals â uncheck any to simulate that input being not OK, since there is no real hardware connected here.)</p>
+
+    <div class="passfail idle" id="ioStatusBanner">IO_CheckStatus: NOT CHECKED</div>
+
+    <div class="setpoint-row" style="margin-top:14px;">
+      <button class="action btn-orange" onclick="runIoCheck()">CHECK I/O</button>
+      <button class="action btn-green" id="proceedBtn" onclick="proceedToDriveTest()" disabled>Proceed to Drive Test</button>
+      <button class="action btn-blue" onclick="goTo('mainmenu')">Back to Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVE TEST -->
+<div class="screen" id="drivetest">
+  <div class="titlebar">
+    <span>SCREEN 3 â Drive Test</span>
+    <span id="selectedCatLabel" style="font-weight:normal;font-size:13px;"></span>
+  </div>
+  <div class="body">
+    <div class="dut-panel" id="dutPanel">
+      <div class="dut-title">DUT Info â Enter Manually</div>
+      <div class="dut-row">
+        <label class="small">Catalog Number</label>
+        <input type="text" id="catalogInput" readonly placeholder="Tap keyboard icon to enter">
+        <button class="kbd-btn" onclick="openKeyboard('catalogInput')">â¨</button>
+      </div>
+      <div class="dut-row">
+        <label class="small">Serial Number</label>
+        <input type="text" id="serialInput" readonly placeholder="Tap keyboard icon to enter">
+        <button class="kbd-btn" onclick="openKeyboard('serialInput')">â¨</button>
+      </div>
+    </div>
+    <div id="masterControlRow" style="display:none;"></div>
+    <div class="channels" id="channelsRow"></div>
+    <div class="fault-panel" id="faultPanel" style="display:none;">
+      <div class="fault-header">
+        <span class="title">Fault History</span>
+        <div>
+          <button class="action btn-orange" onclick="clearFaults()">CLEAR FAULTS</button>
+          <button class="action btn-gray" onclick="clearFaultLog()">CLEAR LOG</button>
+        </div>
+      </div>
+      <div class="fault-list" id="faultList">
+        <div class="fault-empty">No faults logged.</div>
+      </div>
+    </div>
+    <div class="history-panel" id="historyPanel" style="display:none;">
+      <div class="fault-header">
+        <span class="title">Test History (goes to CSV / pen drive)</span>
+        <div>
+          <button class="action btn-green" onclick="logToHistory()">LOG CURRENT RESULT</button>
+          <button class="action btn-blue" onclick="downloadCsv()">DOWNLOAD CSV</button>
+        </div>
+      </div>
+      <div class="history-table-wrap">
+        <table class="history-table" id="historyTable">
+          <thead><tr><th>Time</th><th>Catalog</th><th>Serial</th><th>Axis A Result</th><th>Axis B Result</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="5" style="text-align:center;color:#8CA3BD;">No rows logged yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="setpoint-row" style="margin-top:14px;">
+      <button class="action btn-blue" onclick="goTo('mainmenu')">HOME</button>
+    </div>
+  </div>
+</div>
+
+<!-- ON-SCREEN KEYBOARD MODAL -->
+<div class="kbd-overlay" id="kbdOverlay">
+  <div class="kbd-modal">
+    <div class="kbd-target-label" id="kbdTargetLabel">Enter value</div>
+    <input type="text" id="kbdPreview" class="kbd-preview" readonly>
+    <div class="kbd-rows" id="kbdRows"></div>
+    <div class="kbd-actionrow">
+      <button class="action btn-gray" onclick="kbdClear()">Clear</button>
+      <button class="action btn-red" onclick="kbdBackspace()">â« Backspace</button>
+      <button class="action btn-orange" onclick="closeKeyboard(false)">Cancel</button>
+      <button class="action btn-green" onclick="closeKeyboard(true)">Enter â</button>
+    </div>
+  </div>
+</div>
+
+<!-- DEBUG -->
+<div class="screen" id="debug">
+  <div class="titlebar">TEST Debug</div>
+  <div class="body">
+    <label>Force Catalog_Index_Num: </label>
+    <select id="debugCatSelect"></select>
+    <div class="setpoint-row">
+      <button class="action btn-blue" onclick="goTo('mainmenu')">Back to Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const dualCatalogs = ["2198-D006-ERS3","2198-D012-ERS3","2198-D020-ERS3","2198-D032-ERS3","2198-D057-ERS3",
+                       "2198-D006-ERS4","2198-D012-ERS4","2198-D020-ERS4","2198-D032-ERS4","2198-D057-ERS4"];
+const singleCatalogs = ["2198-S086-ERS3","2198-S130-ERS3","2198-S160-ERS3",
+                         "2198-S086-ERS4","2198-S130-ERS4","2198-S160-ERS4"];
+
+const KT = 0.5;
+const V_MAX = 250, C_MAX = 20, T_MAX = 10;
+const MAX_HISTORY = 60;
+
+let appState = { catalog: "", isDual: true };
+let faultHistory = []; // [{time, axis, message, cleared}]
+
+// Independent state per channel
+function newChannelState() {
+  return {
+    torqueSetpoint: 6.0, rpmSetpoint: 1500, mode: 'manual',
+    durationMin: 1, remainingSec: 60,
+    testInterval: null, countdownInterval: null,
+    hist: [], viewIndex: -1, faulted: false,
+  };
+}
+let ch = { A: newChannelState(), B: newChannelState() };
+
+function buildGrids() {
+  const dualGrid = document.getElementById('dualGrid');
+  dualCatalogs.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn'; b.textContent = c;
+    b.onclick = () => selectCatalog(c, true);
+    dualGrid.appendChild(b);
+  });
+  const singleGrid = document.getElementById('singleGrid');
+  singleCatalogs.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn single'; b.textContent = c;
+    b.onclick = () => selectCatalog(c, false);
+    singleGrid.appendChild(b);
+  });
+  const sel = document.getElementById('debugCatSelect');
+  [...dualCatalogs, ...singleCatalogs].forEach(c => {
+    const opt = document.createElement('option'); opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+}
+
+function channelHtml(axis, borderClass) {
+  return `
+  <div class="channel-col ${borderClass}">
+    <div class="channel-title">
+      <span>Axis ${axis} â Independent Channel</span>
+    </div>
+
+    <div class="setpoint-row">
+      <button class="action btn-red" onclick="adjustTorque('${axis}',-1)">â</button>
+      <div class="setpoint-value" id="torqueVal${axis}">6.0 A</div>
+      <button class="action btn-green" onclick="adjustTorque('${axis}',1)">+</button>
+      <input type="range" id="torqueSlider${axis}" min="0" max="20" step="0.5" value="6" oninput="setTorqueFromSlider('${axis}', this.value)">
+      <label class="small">Current/Torque</label>
+    </div>
+    <div class="setpoint-row">
+      <button class="action btn-red" onclick="adjustRpm('${axis}',-100)">â</button>
+      <div class="setpoint-value" id="rpmVal${axis}">1500 RPM</div>
+      <button class="action btn-green" onclick="adjustRpm('${axis}',100)">+</button>
+      <input type="range" id="rpmSlider${axis}" min="0" max="4000" step="50" value="1500" oninput="setRpmFromSlider('${axis}', this.value)">
+      <label class="small">RPM</label>
+    </div>
+
+    <div class="mode-row">
+      <button class="action btn-toggle active" id="btnManual${axis}" onclick="setMode('${axis}','manual')">MANUAL</button>
+      <button class="action btn-toggle" id="btnAuto${axis}" onclick="setMode('${axis}','auto')">AUTO</button>
+      <span id="autoDurationRow${axis}" style="display:none;">
+        <label class="small">Duration (min): </label>
+        <input type="number" id="durationInput${axis}" value="1" min="0.5" max="60" step="0.5" style="width:55px;">
+      </span>
+    </div>
+    <div class="countdown" id="countdownDisplay${axis}" style="display:none;">1:00 remaining</div>
+    <div class="passfail idle" id="passFailBanner${axis}">NOT TESTED</div>
+    <div class="fault-indicator ok" id="faultIndicator${axis}">Axis ${axis}: NO ACTIVE FAULT</div>
+
+    <div class="metrics-mini">
+      <div class="metric-mini"><div class="val" id="${axis.toLowerCase()}Current">0.0</div><div class="lab">Current (A)</div></div>
+      <div class="metric-mini"><div class="val" id="${axis.toLowerCase()}Voltage">0.0</div><div class="lab">Voltage (V)</div></div>
+      <div class="metric-mini"><div class="val" id="${axis.toLowerCase()}Rpm">0</div><div class="lab">RPM</div></div>
+      <div class="metric-mini"><div class="val" id="${axis.toLowerCase()}DcBus">0.0</div><div class="lab">DC Bus (V)</div></div>
+      <div class="metric-mini"><div class="val" id="${axis.toLowerCase()}Freq">0.0</div><div class="lab">Freq (Hz)</div></div>
+    </div>
+
+    <div class="graphbox">
+      <div class="graph-title">Trend Bar Graph (scroll through time)</div>
+      <div class="timestamp"><span id="time${axis}">Time: â</span> <span class="live-badge live" id="badge${axis}">LIVE</span></div>
+      <canvas id="chart${axis}" width="440" height="150"></canvas>
+      <div class="scrollrow">
+        <span style="color:#8CA3BD;font-size:10px;">âµ Past</span>
+        <input type="range" id="scroll${axis}" min="0" max="0" value="0" oninput="scrollHistory('${axis}', this.value)">
+        <span style="color:#8CA3BD;font-size:10px;">Now â¶</span>
+        <button class="action btn-blue" style="padding:4px 10px;font-size:10.5px;" onclick="jumpToLive('${axis}')">Live</button>
+      </div>
+    </div>
+
+    <div class="setpoint-row" style="margin-top:10px;">
+      <button class="action btn-green" onclick="startTest('${axis}')">START ${axis}</button>
+      <button class="action btn-red" onclick="stopTest('${axis}')">STOP ${axis}</button>
+      <button class="action btn-orange" onclick="clearTest('${axis}')">CLEAR ${axis}</button>
+      <button class="action btn-gray" onclick="simulateFault('${axis}')">Simulate Fault ${axis}</button>
+      <button class="action btn-blue" onclick="resetFault('${axis}')">Reset Fault ${axis}</button>
+    </div>
+    <p class="status" id="testStatus${axis}">Status: idle â press START ${axis} to simulate</p>
+  </div>`;
+}
+
+function selectCatalog(cat, isDual) {
+  appState.catalog = cat; appState.isDual = isDual;
+  document.getElementById('ioCatLabel').textContent = "Selected: " + cat;
+  document.getElementById('ioStatusBanner').className = 'passfail idle';
+  document.getElementById('ioStatusBanner').textContent = 'IO_CheckStatus: NOT CHECKED';
+  document.getElementById('proceedBtn').disabled = true;
+  goTo('iocheck');
+}
+
+function ioUpdatePending() {
+  document.getElementById('ioStatusBanner').className = 'passfail idle';
+  document.getElementById('ioStatusBanner').textContent = 'IO_CheckStatus: NOT CHECKED (inputs changed â re-run check)';
+  document.getElementById('proceedBtn').disabled = true;
+}
+
+function runIoCheck() {
+  const ids = ['io_Enable','io_EStop','io_Door','io_DriveReady'];
+  const allOk = ids.every(id => document.getElementById(id).checked);
+  const banner = document.getElementById('ioStatusBanner');
+  if (allOk) {
+    banner.className = 'passfail pass';
+    banner.textContent = 'IO_CheckStatus: OK â IO_StartPermit = TRUE';
+    document.getElementById('proceedBtn').disabled = false;
+  } else {
+    banner.className = 'passfail fail';
+    banner.textContent = 'IO_CheckStatus: FAIL â IO_StartPermit = FALSE';
+    document.getElementById('proceedBtn').disabled = true;
+  }
+}
+
+function proceedToDriveTest() {
+  const cat = appState.catalog, isDual = appState.isDual;
+  document.getElementById('selectedCatLabel').textContent = "Selected: " + cat;
+  const row = document.getElementById('channelsRow');
+  row.innerHTML = channelHtml('A', 'axisA') + (isDual ? channelHtml('B', 'axisB') : '');
+  ch.A = newChannelState(); ch.B = newChannelState();
+  ['A','B'].forEach(axis => { if (document.getElementById('chart'+axis)) refreshAxisView(axis); });
+
+  const masterRow = document.getElementById('masterControlRow');
+  if (isDual) {
+    masterRow.style.display = 'block';
+    masterRow.innerHTML = `
+      <div class="master-panel">
+        <span class="title">Master Control â Both Channels</span>
+        <button class="action btn-green" onclick="startBoth()">START BOTH (A + B)</button>
+        <button class="action btn-red" onclick="stopBoth()">STOP BOTH</button>
+        <button class="action btn-orange" onclick="clearBoth()">CLEAR BOTH</button>
+      </div>`;
+  } else {
+    masterRow.style.display = 'none';
+    masterRow.innerHTML = '';
+  }
+  document.getElementById('faultPanel').style.display = 'block';
+  renderFaultList();
+  document.getElementById('historyPanel').style.display = 'block';
+  goTo('drivetest');
+}
+
+function startBoth() { startTest('A'); if (appState.isDual) startTest('B'); }
+function stopBoth() { stopTest('A'); if (appState.isDual) stopTest('B'); }
+function clearBoth() { clearTest('A'); if (appState.isDual) clearTest('B'); }
+
+function logFault(axis, message) {
+  faultHistory.unshift({ time: new Date().toLocaleTimeString(), axis: axis, message: message, cleared: false });
+  ch[axis].faulted = true;
+  updateFaultIndicator(axis);
+  renderFaultList();
+}
+
+function updateFaultIndicator(axis) {
+  const el = document.getElementById('faultIndicator' + axis);
+  if (!el) return;
+  if (ch[axis].faulted) {
+    el.className = 'fault-indicator active';
+    el.textContent = 'Axis ' + axis + ': ACTIVE FAULT';
+  } else {
+    el.className = 'fault-indicator ok';
+    el.textContent = 'Axis ' + axis + ': NO ACTIVE FAULT';
+  }
+}
+
+function simulateFault(axis) {
+  const messages = ['Overcurrent trip', 'Following error', 'DC Bus overvoltage', 'Motor overtemp', 'Feedback fault'];
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  logFault(axis, msg);
+  stopTest(axis);
+  const banner = document.getElementById('passFailBanner' + axis);
+  banner.className = 'passfail fail';
+  banner.textContent = 'FAULT';
+  document.getElementById('testStatus' + axis).textContent = 'Status: ' + axis + ' tripped on fault â ' + msg;
+}
+
+function resetFault(axis) {
+  if (!ch[axis].faulted) return; // mirrors ladder: reset only acts while Fault is latched
+  ch[axis].faulted = false;
+  updateFaultIndicator(axis);
+  if (document.getElementById('passFailBanner' + axis).textContent === 'FAULT') {
+    document.getElementById('passFailBanner' + axis).className = 'passfail idle';
+    document.getElementById('passFailBanner' + axis).textContent = 'NOT TESTED';
+  }
+  const activeEntry = faultHistory.find(f => f.axis === axis && !f.cleared);
+  if (activeEntry) activeEntry.cleared = true;
+  renderFaultList();
+  document.getElementById('testStatus' + axis).textContent = 'Status: ' + axis + ' fault reset by operator';
+}
+
+function clearFaults() {
+  ['A', 'B'].forEach(axis => {
+    if (ch[axis]) {
+      ch[axis].faulted = false;
+      updateFaultIndicator(axis);
+      if (document.getElementById('passFailBanner' + axis) &&
+          document.getElementById('passFailBanner' + axis).textContent === 'FAULT') {
+        document.getElementById('passFailBanner' + axis).className = 'passfail idle';
+        document.getElementById('passFailBanner' + axis).textContent = 'NOT TESTED';
+      }
+    }
+  });
+  faultHistory.forEach(f => f.cleared = true);
+  renderFaultList();
+}
+
+function clearFaultLog() {
+  faultHistory = [];
+  renderFaultList();
+}
+
+function renderFaultList() {
+  const listEl = document.getElementById('faultList');
+  if (!listEl) return;
+  if (faultHistory.length === 0) {
+    listEl.innerHTML = '<div class="fault-empty">No faults logged.</div>';
+    return;
+  }
+  listEl.innerHTML = faultHistory.map(f => `
+    <div class="fault-entry ${f.cleared ? 'cleared' : 'uncleared'}">
+      <span><span class="ftime">${f.time}</span> â Axis ${f.axis}: ${f.message}</span>
+      <span class="ftag" style="background:${f.cleared ? '#555' : '#c0392b'}">${f.cleared ? 'CLEARED' : 'ACTIVE'}</span>
+    </div>`).join('');
+}
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function adjustTorque(axis, delta) {
+  const c = ch[axis];
+  c.torqueSetpoint = Math.max(0, Math.min(20, c.torqueSetpoint + delta));
+  document.getElementById('torqueSlider'+axis).value = c.torqueSetpoint;
+  document.getElementById('torqueVal'+axis).textContent = c.torqueSetpoint.toFixed(1) + ' A';
+}
+function setTorqueFromSlider(axis, v) {
+  ch[axis].torqueSetpoint = parseFloat(v);
+  document.getElementById('torqueVal'+axis).textContent = ch[axis].torqueSetpoint.toFixed(1) + ' A';
+}
+function adjustRpm(axis, delta) {
+  const c = ch[axis];
+  c.rpmSetpoint = Math.max(0, Math.min(4000, c.rpmSetpoint + delta));
+  document.getElementById('rpmSlider'+axis).value = c.rpmSetpoint;
+  document.getElementById('rpmVal'+axis).textContent = Math.round(c.rpmSetpoint) + ' RPM';
+}
+function setRpmFromSlider(axis, v) {
+  ch[axis].rpmSetpoint = parseFloat(v);
+  document.getElementById('rpmVal'+axis).textContent = Math.round(ch[axis].rpmSetpoint) + ' RPM';
+}
+
+function setMode(axis, m) {
+  ch[axis].mode = m;
+  document.getElementById('btnManual'+axis).classList.toggle('active', m === 'manual');
+  document.getElementById('btnAuto'+axis).classList.toggle('active', m === 'auto');
+  document.getElementById('autoDurationRow'+axis).style.display = m === 'auto' ? 'inline-block' : 'none';
+  document.getElementById('countdownDisplay'+axis).style.display = m === 'auto' ? 'block' : 'none';
+}
+
+function formatMinSec(totalSec) {
+  const m = Math.floor(totalSec / 60);
+  const s = Math.max(0, totalSec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+// Thin bars, rounded tops
+function drawBarChart(canvasId, snapshot) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#1e2a44';
+  ctx.lineWidth = 1;
+  const chartH = h - 28;
+  for (let i = 1; i < 4; i++) {
+    const y = chartH / 4 * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  const bars = [
+    { label: 'Voltage', unit: 'V', val: snapshot.v, max: V_MAX, color: '#8fe08f' },
+    { label: 'Current', unit: 'A', val: snapshot.c, max: C_MAX, color: '#7fd0ff' },
+    { label: 'Torque', unit: 'Nm', val: snapshot.t, max: T_MAX, color: '#f0a93d' },
+  ];
+  const barW = 26;
+  const gap = (w - barW * 3) / 4;
+  bars.forEach((b, i) => {
+    const x = gap + i * (barW + gap);
+    const barH = Math.min(1, b.val / b.max) * chartH;
+    const y = chartH - barH;
+    ctx.fillStyle = b.color;
+    const r = 4;
+    ctx.beginPath();
+    ctx.moveTo(x, y + Math.min(r, barH));
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.arcTo(x + barW, y, x + barW, y + r, r);
+    ctx.lineTo(x + barW, chartH);
+    ctx.lineTo(x, chartH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.val.toFixed(1) + b.unit, x + barW/2, (y - 6 < 10 ? 10 : y - 6));
+    ctx.fillStyle = '#8CA3BD';
+    ctx.font = '9.5px Arial';
+    ctx.fillText(b.label, x + barW/2, chartH + 16);
+  });
+}
+
+function emptySnapshot() { return { time: 'â', v: 0, c: 0, t: 0 }; }
+
+function refreshAxisView(axis) {
+  const c = ch[axis];
+  const idx = c.viewIndex === -1 ? c.hist.length - 1 : c.viewIndex;
+  const snap = (idx >= 0 && c.hist[idx]) ? c.hist[idx] : emptySnapshot();
+  drawBarChart('chart' + axis, snap);
+  document.getElementById('time' + axis).textContent = 'Time: ' + snap.time;
+  const badge = document.getElementById('badge' + axis);
+  const isLive = c.viewIndex === -1 || c.viewIndex === c.hist.length - 1;
+  badge.textContent = isLive ? 'LIVE' : 'HISTORY';
+  badge.className = 'live-badge ' + (isLive ? 'live' : 'hist');
+  const scrollEl = document.getElementById('scroll' + axis);
+  scrollEl.max = Math.max(0, c.hist.length - 1);
+  if (c.viewIndex === -1) scrollEl.value = Math.max(0, c.hist.length - 1);
+}
+
+function scrollHistory(axis, val) {
+  ch[axis].viewIndex = parseInt(val, 10);
+  refreshAxisView(axis);
+}
+function jumpToLive(axis) {
+  ch[axis].viewIndex = -1;
+  refreshAxisView(axis);
+}
+
+function startTest(axis) {
+  const c = ch[axis];
+  clearInterval(c.testInterval);
+  clearInterval(c.countdownInterval);
+  document.getElementById('passFailBanner'+axis).className = 'passfail idle';
+  document.getElementById('passFailBanner'+axis).textContent = 'RUNNING';
+
+  if (c.mode === 'auto') {
+    const mins = parseFloat(document.getElementById('durationInput'+axis).value) || 1;
+    c.remainingSec = Math.round(mins * 60);
+    document.getElementById('countdownDisplay'+axis).style.display = 'block';
+    document.getElementById('countdownDisplay'+axis).textContent = formatMinSec(c.remainingSec) + ' remaining';
+    document.getElementById('testStatus'+axis).textContent = 'Status: AUTO ' + axis + ' running â target ' + c.torqueSetpoint.toFixed(1) + ' A @ ' + c.rpmSetpoint + ' RPM';
+    c.countdownInterval = setInterval(() => {
+      c.remainingSec--;
+      document.getElementById('countdownDisplay'+axis).textContent = formatMinSec(c.remainingSec) + ' remaining';
+      if (c.remainingSec <= 0) finishAutoTest(axis);
+    }, 1000);
+  } else {
+    document.getElementById('testStatus'+axis).textContent = 'Status: MANUAL ' + axis + ' running â press STOP ' + axis + ' to end';
+  }
+
+  c.testInterval = setInterval(() => {
+    const now = new Date().toLocaleTimeString();
+    const target = c.torqueSetpoint;
+    const rpmTarget = c.rpmSetpoint;
+    const currentV = Math.max(0, target + (Math.random() * 0.6 - 0.3));
+    const voltageV = 220 + Math.random() * 10;
+    const torqueV = currentV * KT;
+    const rpmV = Math.max(0, rpmTarget + (Math.random() * 40 - 20));
+    const lc = axis.toLowerCase();
+    document.getElementById(lc+'Current').textContent = currentV.toFixed(1);
+    document.getElementById(lc+'Voltage').textContent = voltageV.toFixed(1);
+    document.getElementById(lc+'Rpm').textContent = Math.round(rpmV);
+    document.getElementById(lc+'DcBus').textContent = (325 + Math.random()*8).toFixed(1);
+    document.getElementById(lc+'Freq').textContent = (50 + Math.random()*2).toFixed(1);
+    c.hist.push({ time: now, v: voltageV, c: currentV, t: torqueV });
+    if (c.hist.length > MAX_HISTORY) c.hist.shift();
+    refreshAxisView(axis);
+
+    if (!c.faulted && Math.random() < 0.01) {
+      simulateFault(axis);
+    }
+  }, 500);
+}
+
+function finishAutoTest(axis) {
+  const c = ch[axis];
+  clearInterval(c.testInterval);
+  clearInterval(c.countdownInterval);
+  document.getElementById('countdownDisplay'+axis).textContent = '0:00 remaining';
+  const last = c.hist[c.hist.length - 1];
+  let pass = true;
+  if (last) pass = Math.abs(last.c - c.torqueSetpoint) < 2.0;
+  const banner = document.getElementById('passFailBanner'+axis);
+  banner.className = 'passfail ' + (pass ? 'pass' : 'fail');
+  banner.textContent = pass ? 'PASS' : 'FAIL';
+  document.getElementById('testStatus'+axis).textContent = 'Status: AUTO ' + axis + ' complete â result ' + (pass ? 'PASS' : 'FAIL');
+}
+
+function stopTest(axis) {
+  const c = ch[axis];
+  clearInterval(c.testInterval);
+  clearInterval(c.countdownInterval);
+  document.getElementById('testStatus'+axis).textContent = 'Status: ' + axis + ' stopped by operator';
+  if (document.getElementById('passFailBanner'+axis).textContent === 'RUNNING') {
+    document.getElementById('passFailBanner'+axis).className = 'passfail idle';
+    document.getElementById('passFailBanner'+axis).textContent = 'STOPPED';
+  }
+}
+
+function clearTest(axis) {
+  const c = ch[axis];
+  clearInterval(c.testInterval);
+  clearInterval(c.countdownInterval);
+  const lc = axis.toLowerCase();
+  ['Current','Voltage','Rpm','DcBus','Freq'].forEach(k => document.getElementById(lc+k).textContent = '0.0');
+  c.hist = []; c.viewIndex = -1;
+  refreshAxisView(axis);
+  document.getElementById('countdownDisplay'+axis).style.display = c.mode === 'auto' ? 'block' : 'none';
+  const mins = parseFloat(document.getElementById('durationInput'+axis).value) || 1;
+  document.getElementById('countdownDisplay'+axis).textContent = formatMinSec(Math.round(mins*60)) + ' remaining';
+  document.getElementById('passFailBanner'+axis).className = 'passfail idle';
+  document.getElementById('passFailBanner'+axis).textContent = 'NOT TESTED';
+  document.getElementById('testStatus'+axis).textContent = 'Status: idle â press START ' + axis + ' to simulate';
+}
+
+// ---- On-screen keyboard ----
+let kbdTargetId = null;
+let kbdBuffer = '';
+const kbdLayout = [
+  ['1','2','3','4','5','6','7','8','9','0'],
+  ['Q','W','E','R','T','Y','U','I','O','P'],
+  ['A','S','D','F','G','H','J','K','L','-'],
+  ['Z','X','C','V','B','N','M','_','.'],
+];
+function buildKeyboard() {
+  const rowsEl = document.getElementById('kbdRows');
+  rowsEl.innerHTML = '';
+  kbdLayout.forEach(row => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'kbd-row';
+    row.forEach(key => {
+      const btn = document.createElement('button');
+      btn.className = 'kbd-key'; btn.textContent = key;
+      btn.onclick = () => { kbdBuffer += key; updateKbdPreview(); };
+      rowEl.appendChild(btn);
+    });
+    rowsEl.appendChild(rowEl);
+  });
+  const spaceRow = document.createElement('div');
+  spaceRow.className = 'kbd-row';
+  const spaceBtn = document.createElement('button');
+  spaceBtn.className = 'kbd-key wide'; spaceBtn.textContent = 'Space';
+  spaceBtn.onclick = () => { kbdBuffer += ' '; updateKbdPreview(); };
+  spaceRow.appendChild(spaceBtn);
+  rowsEl.appendChild(spaceRow);
+}
+function updateKbdPreview() { document.getElementById('kbdPreview').value = kbdBuffer; }
+function openKeyboard(targetId) {
+  kbdTargetId = targetId;
+  kbdBuffer = document.getElementById(targetId).value || '';
+  document.getElementById('kbdTargetLabel').textContent =
+    'Enter value for: ' + (targetId === 'catalogInput' ? 'Catalog Number' : 'Serial Number');
+  updateKbdPreview();
+  document.getElementById('kbdOverlay').classList.add('show');
+}
+function kbdClear() { kbdBuffer = ''; updateKbdPreview(); }
+function kbdBackspace() { kbdBuffer = kbdBuffer.slice(0, -1); updateKbdPreview(); }
+function closeKeyboard(commit) {
+  if (commit && kbdTargetId) document.getElementById(kbdTargetId).value = kbdBuffer;
+  document.getElementById('kbdOverlay').classList.remove('show');
+  kbdTargetId = null;
+}
+
+// ---- Test history / CSV export ----
+let testHistory = []; // [{time, catalog, serial, axisA, axisB}]
+
+function currentAxisResultText(axis) {
+  if (!ch[axis]) return 'N/A';
+  const banner = document.getElementById('passFailBanner' + axis);
+  const result = banner ? banner.textContent : 'NOT TESTED';
+  const lc = axis.toLowerCase();
+  const currentEl = document.getElementById(lc + 'Current');
+  const rpmEl = document.getElementById(lc + 'Rpm');
+  const curVal = currentEl ? currentEl.textContent : '0.0';
+  const rpmVal = rpmEl ? rpmEl.textContent : '0';
+  return result + ' (I=' + curVal + 'A, RPM=' + rpmVal + ')';
+}
+
+function logToHistory() {
+  const catalog = document.getElementById('catalogInput').value || appState.catalog || '';
+  const serial = document.getElementById('serialInput').value || '';
+  const row = {
+    time: new Date().toLocaleString(),
+    catalog: catalog,
+    serial: serial,
+    axisA: currentAxisResultText('A'),
+    axisB: appState.isDual ? currentAxisResultText('B') : 'N/A (single-axis)',
+  };
+  testHistory.unshift(row);
+  renderHistoryTable();
+}
+
+function renderHistoryTable() {
+  const body = document.getElementById('historyBody');
+  if (testHistory.length === 0) {
+    body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#8CA3BD;">No rows logged yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = testHistory.map(r => `
+    <tr>
+      <td>${r.time}</td><td>${r.catalog}</td><td>${r.serial}</td>
+      <td>${r.axisA}</td><td>${r.axisB}</td>
+    </tr>`).join('');
+}
+
+function downloadCsv() {
+  if (testHistory.length === 0) { alert('No rows logged yet. Click "LOG CURRENT RESULT" first.'); return; }
+  const header = 'DateTime,Catalog,Serial,AxisA_Result,AxisB_Result\n';
+  const rows = testHistory.map(r =>
+    [r.time, r.catalog, r.serial, r.axisA, r.axisB]
+      .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')
+  ).join('\n');
+  const csv = header + rows;
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'Kx5700_TestHistory.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+buildKeyboard();
+buildGrids();
+</script>
+</body>
+</html>
